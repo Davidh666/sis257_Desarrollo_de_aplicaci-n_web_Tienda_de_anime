@@ -2,9 +2,10 @@
 import { ref } from 'vue'
 import { isAxiosError } from 'axios'
 import { useRouter } from 'vue-router'
-import api from '@/plugins/axios'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
+const authStore = useAuthStore()
 const usuario = ref('')
 const nombreCompleto = ref('')
 const clave = ref('')
@@ -15,12 +16,12 @@ async function register(): Promise<void> {
   errorMessage.value = ''
   isSubmitting.value = true
   try {
-    await api.post('/usuarios', {
+    await authStore.register({
       usuario: usuario.value.trim(),
       nombreCompleto: nombreCompleto.value.trim(),
       clave: clave.value,
     })
-    await router.push({ name: 'login', query: { registered: '1' } })
+    await router.push({ name: 'client-home' })
   } catch (error: unknown) {
     if (isAxiosError(error)) {
       const message = error.response?.data?.message

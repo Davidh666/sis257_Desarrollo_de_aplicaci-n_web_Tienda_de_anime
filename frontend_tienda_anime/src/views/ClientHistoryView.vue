@@ -13,12 +13,14 @@ interface Pedido {
   estado: PedidoEstado
   detalles: Array<{
     cantidad: number
+    precioUnitario: number | string
     subtotal: number | string
-    producto?: { nombre: string }
+    producto?: { nombre: string; codigo?: string }
   }>
 }
 
 const pedidos = ref<Pedido[]>([])
+const pedidoSeleccionado = ref<Pedido | null>(null)
 const isLoading = ref(false)
 const errorMessage = ref('')
 
@@ -108,15 +110,57 @@ onMounted(loadPedidos)
                 <p class="fw-bold mb-0 mt-2">Bs. {{ formatCurrency(pedido.total) }}</p>
               </div>
             </div>
-            <ul class="small text-muted mt-3 mb-0">
-              <li v-for="(detalle, index) in pedido.detalles" :key="`${pedido.id}-${index}`">
-                {{ detalle.producto?.nombre || 'Producto' }} × {{ detalle.cantidad }}
-                — Bs. {{ formatCurrency(detalle.subtotal) }}
-              </li>
-            </ul>
+            <button class="btn btn-sm btn-outline-primary mt-3" type="button" @click="pedidoSeleccionado = pedido">
+              Ver detalle
+            </button>
           </div>
         </article>
       </div>
     </div>
+
+    <div v-if="pedidoSeleccionado" class="modal-backdrop-custom" role="presentation" @click.self="pedidoSeleccionado = null">
+      <section class="modal-card card shadow-lg" role="dialog" aria-modal="true" :aria-label="`Detalle de pedido ${pedidoSeleccionado.correlativo}`">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div>
+            <h2 class="h5 mb-1">Pedido {{ pedidoSeleccionado.correlativo }}</h2>
+            <small>{{ new Date(pedidoSeleccionado.fecha).toLocaleString() }} · {{ statusLabel(pedidoSeleccionado.estado) }}</small>
+          </div>
+          <button class="btn-close" type="button" aria-label="Cerrar detalle" @click="pedidoSeleccionado = null" />
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table">
+              <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th class="text-end">Subtotal</th></tr></thead>
+              <tbody>
+                <tr v-for="(detalle, index) in pedidoSeleccionado.detalles" :key="`${pedidoSeleccionado.id}-${index}`">
+                  <td>{{ detalle.producto?.nombre || 'Producto' }}</td>
+                  <td>{{ detalle.cantidad }}</td>
+                  <td>Bs. {{ formatCurrency(detalle.precioUnitario) }}</td>
+                  <td class="text-end">Bs. {{ formatCurrency(detalle.subtotal) }}</td>
+                </tr>
+              </tbody>
+              <tfoot><tr><th colspan="3" class="text-end">Total</th><th class="text-end">Bs. {{ formatCurrency(pedidoSeleccionado.total) }}</th></tr></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.modal-backdrop-custom {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 50%);
+}
+.modal-card {
+  width: min(720px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+}
+</style>

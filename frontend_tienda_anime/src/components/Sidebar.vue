@@ -48,7 +48,7 @@ const homeRoute = computed(() => {
           <li v-if="authStore.user?.rol === 'ADMINISTRADOR'" class="sidebar-menu-item">
             <router-link to="/tables" class="sidebar-menu-link">
               <i class="bi bi-box-seam"></i>
-              <span>Productos (CRUD)</span>
+              <span>Productos</span>
             </router-link>
           </li>
           
@@ -60,6 +60,20 @@ const homeRoute = computed(() => {
           </li>
 
           <li v-if="authStore.user?.rol === 'ADMINISTRADOR'" class="sidebar-menu-item">
+            <router-link to="/brands" class="sidebar-menu-link">
+              <i class="bi bi-bookmark-star"></i>
+              <span>Marcas</span>
+            </router-link>
+          </li>
+
+          <li v-if="authStore.user?.rol === 'ADMINISTRADOR'" class="sidebar-menu-item">
+            <router-link to="/suppliers" class="sidebar-menu-link">
+              <i class="bi bi-truck"></i>
+              <span>Proveedores</span>
+            </router-link>
+          </li>
+
+          <li v-if="authStore.user?.rol === 'ADMINISTRADOR'" class="sidebar-menu-item">
             <router-link to="/admin-sales" class="sidebar-menu-link">
               <i class="bi bi-clipboard-check"></i>
               <span>Pedidos pendientes</span>
@@ -67,9 +81,16 @@ const homeRoute = computed(() => {
           </li>
 
           <li v-if="authStore.user?.rol === 'ADMINISTRADOR'" class="sidebar-menu-item">
+            <router-link to="/daily-sales-report" class="sidebar-menu-link">
+              <i class="bi bi-calculator"></i>
+              <span>Contaduría / Ventas diarias</span>
+            </router-link>
+          </li>
+
+          <li v-if="authStore.user?.rol === 'ADMINISTRADOR'" class="sidebar-menu-item">
             <router-link to="/sales" class="sidebar-menu-link">
               <i class="bi bi-cart-check-fill"></i>
-              <span>Ventas (Módulo)</span>
+              <span>Ventas</span>
             </router-link>
           </li>
 

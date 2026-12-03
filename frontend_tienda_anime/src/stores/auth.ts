@@ -11,6 +11,11 @@ export interface Usuario {
   estado: boolean
 }
 
+interface AuthResponse extends Usuario {
+  accessToken?: string
+  access_token?: string
+}
+
 function isUsuario(value: unknown): value is Usuario {
   return (
     typeof value === 'object' &&
@@ -53,15 +58,33 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = computed(() => !!token.value)
 
   async function login(usuario: string, clave: string) {
-    const response = await axios.post<Usuario & { accessToken: string }>(
-      '/auth/login',
-      { usuario, clave },
-    )
-    const { accessToken, ...userData } = response.data
+    const response = await axios.post<AuthResponse>('/auth/login', {
+      usuario,
+      clave,
+    })
+    setSession(response.data)
+  }
 
+  async function register(payload: {
+    usuario: string
+    nombreCompleto: string
+    clave: string
+  }) {
+    const response = await axios.post<AuthResponse>('/auth/register', payload)
+    setSession(response.data)
+  }
+
+  function setSession(response: AuthResponse) {
+    const accessToken = response.accessToken ?? response.access_token
+    if (!accessToken) {
+      throw new Error('La respuesta de autenticación no contiene un token')
+    }
+    const { accessToken: _accessToken, access_token: _accessTokenSnake, ...userData } = response
+    if (!isUsuario(userData)) {
+      throw new Error('La respuesta de autenticación no contiene un usuario válido')
+    }
     token.value = accessToken
     user.value = userData
-
     localStorage.setItem('token', accessToken)
     localStorage.setItem('user', JSON.stringify(userData))
   }
@@ -74,5 +97,5 @@ export const useAuthStore = defineStore('auth', () => {
     router.push('/login')
   }
 
-  return { token, user, isAuthenticated, login, logout }
+  return { token, user, isAuthenticated, login, register, logout }
 })

@@ -7,6 +7,9 @@ import ClientHomeView from '@/views/ClientHomeView.vue'
 import AdminSalesView from '@/views/AdminSalesView.vue'
 import ClientPurchasesView from '@/views/ClientPurchasesView.vue'
 import ClientHistoryView from '@/views/ClientHistoryView.vue'
+import BrandsView from '@/views/BrandsView.vue'
+import SuppliersView from '@/views/SuppliersView.vue'
+import DailySalesReportView from '@/views/DailySalesReportView.vue'
 
 function getRoleHome(rol?: string) {
   if (rol === 'VENDEDOR') return { name: 'client-sales' }
@@ -49,6 +52,24 @@ const router = createRouter({
       path: '/admin-sales',
       name: 'admin-sales',
       component: AdminSalesView,
+      meta: { requiresAuth: true, role: 'ADMINISTRADOR' }
+    },
+    {
+      path: '/brands',
+      name: 'admin-brands',
+      component: BrandsView,
+      meta: { requiresAuth: true, role: 'ADMINISTRADOR' }
+    },
+    {
+      path: '/suppliers',
+      name: 'admin-suppliers',
+      component: SuppliersView,
+      meta: { requiresAuth: true, role: 'ADMINISTRADOR' }
+    },
+    {
+      path: '/daily-sales-report',
+      name: 'daily-sales-report',
+      component: DailySalesReportView,
       meta: { requiresAuth: true, role: 'ADMINISTRADOR' }
     },
     {

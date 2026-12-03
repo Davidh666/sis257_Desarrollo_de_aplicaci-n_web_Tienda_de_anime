@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:?Define DB_USERNAME in backend_tienda_anime/.env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD in backend_tienda_anime/.env}
+      POSTGRES_DB: ${DB_DATABASE:?Define DB_DATABASE in backend_tienda_anime/.env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - app-network
+
+  backend:
+    build:
+      context: ./backend_tienda_anime
+    env_file:
+      - ./backend_tienda_anime/.env
+    environment:
+      PORT: ${PORT:-3000}
+      DB_HOST: postgres
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ./frontend_tienda_anime
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000/api/v1}
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+networks:
+  app-network:
+
+volumes:
+  postgres_data:

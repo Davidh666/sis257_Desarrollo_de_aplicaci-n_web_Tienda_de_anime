@@ -115,6 +115,12 @@ onMounted(async () => {
         <router-link to="/forms" class="btn btn-outline-success">
           <i class="bi bi-tags me-2"></i>Administrar categorías
         </router-link>
+        <router-link to="/brands" class="btn btn-outline-success">
+          <i class="bi bi-bookmark-star me-2"></i>Administrar marcas
+        </router-link>
+        <router-link to="/suppliers" class="btn btn-outline-success">
+          <i class="bi bi-truck me-2"></i>Administrar proveedores
+        </router-link>
         <router-link to="/sales" class="btn btn-success">
           <i class="bi bi-cart-check me-2"></i>Ir al punto de venta
         </router-link>

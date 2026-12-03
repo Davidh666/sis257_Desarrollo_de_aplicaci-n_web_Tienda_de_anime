@@ -1,0 +1,120 @@
+html,
+body {
+  min-width: 320px;
+  min-height: 100%;
+  width: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+#app {
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: clip;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
+.content-area,
+.content-area .container-fluid,
+.content-area .row,
+.content-area .card,
+.content-area .card-body {
+  min-width: 0;
+}
+
+.content-area h1,
+.content-area h2,
+.content-area h3,
+.content-area p,
+.content-area td,
+.content-area th {
+  overflow-wrap: anywhere;
+}
+
+.content-area .table-responsive {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+.content-area .form-control,
+.content-area .form-select {
+  max-width: 100%;
+}
+
+.modal-backdrop-custom {
+  overflow-y: auto;
+}
+
+@media (max-width: 1200px) {
+  .sidebar-wrapper {
+    z-index: 1030;
+  }
+
+  .sidebar-wrapper.show {
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .login-wrapper {
+    position: relative !important;
+    min-height: 100dvh;
+    height: auto !important;
+  }
+
+  .content-area .container-fluid {
+    padding-right: 0.75rem !important;
+    padding-left: 0.75rem !important;
+  }
+
+  .content-area .card {
+    padding: 1rem !important;
+  }
+
+  .content-area .table {
+    min-width: 36rem;
+  }
+
+  .modal-backdrop-custom {
+    align-items: start;
+    padding: 0.5rem;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .payment-modal-overlay {
+    align-items: end;
+    padding: 0.5rem;
+  }
+
+  .payment-modal {
+    width: 100%;
+    max-height: calc(100dvh - 1rem);
+  }
+}
+
+@media (max-width: 480px) {
+  .content-area .container-fluid {
+    padding-right: 0.5rem !important;
+    padding-left: 0.5rem !important;
+  }
+
+  .content-area .d-flex > .btn,
+  .content-area form .d-flex > .btn {
+    max-width: 100%;
+  }
+
+  .content-area .row {
+    --bs-gutter-x: 0.75rem;
+  }
+}

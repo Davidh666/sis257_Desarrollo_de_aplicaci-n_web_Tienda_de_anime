@@ -3,6 +3,15 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { isAxiosError } from 'axios'
 import api from '@/plugins/axios'
 import { useAuthStore } from '@/stores/auth'
+import PaymentMethodModal from '@/components/PaymentMethodModal.vue'
+
+type MetodoPago = 'EFECTIVO' | 'QR'
+
+interface DatosPago {
+  metodoPago: MetodoPago
+  montoRecibido: number
+  cambio: number
+}
 
 interface Producto {
   id: number
@@ -29,6 +38,13 @@ interface Venta {
   total: number | string
   estado: string
   cliente?: ClientePerfil
+  usuario?: { nombreCompleto: string; usuario: string } | null
+  detalles: Array<{
+    cantidad: number
+    precioUnitario: number | string
+    subtotal: number | string
+    producto?: { nombre: string; codigo?: string }
+  }>
 }
 
 interface CartItem {
@@ -37,6 +53,7 @@ interface CartItem {
 }
 
 const authStore = useAuthStore()
+const businessQrUrl = import.meta.env.VITE_BUSINESS_QR_URL || '/qr-negocio.png'
 const productos = ref<Producto[]>([])
 const clientes = ref<ClientePerfil[]>([])
 const ventas = ref<Venta[]>([])
@@ -45,8 +62,10 @@ const clienteId = ref<number | null>(null)
 const isLoading = ref(false)
 const isSaving = ref(false)
 const showNewClientForm = ref(false)
+const showPaymentModal = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
+const ventaSeleccionada = ref<Venta | null>(null)
 const nuevoCliente = reactive({
   razonSocial: '',
   nitCi: '',
@@ -63,7 +82,7 @@ const total = computed(() =>
   ),
 )
 const activeProducts = computed(() =>
-  productos.value.filter((producto) => producto.estado && producto.stock > 0),
+  productos.value.filter((producto) => producto.estado),
 )
 
 function getErrorMessage(error: unknown): string {
@@ -164,18 +183,25 @@ async function createClient(): Promise<void> {
   }
 }
 
-async function completeSale(): Promise<void> {
+function openPaymentModal(): void {
   if (!clienteId.value || carrito.value.length === 0) {
     errorMessage.value = 'Selecciona un cliente y agrega productos a la venta.'
     return
   }
+  errorMessage.value = ''
+  showPaymentModal.value = true
+}
 
+async function completeSale(payment: DatosPago): Promise<void> {
   isSaving.value = true
   errorMessage.value = ''
   successMessage.value = ''
   try {
     const response = await api.post<Venta>('/ventas', {
       clienteId: clienteId.value,
+      metodoPago: payment.metodoPago,
+      montoRecibido: payment.montoRecibido,
+      cambio: payment.cambio,
       items: carrito.value.map((item) => ({
         productoId: item.producto.id,
         cantidad: item.cantidad,
@@ -183,6 +209,7 @@ async function completeSale(): Promise<void> {
     })
     successMessage.value = `Venta ${response.data.correlativo} registrada por Bs. ${formatCurrency(response.data.total)}.`
     carrito.value = []
+    showPaymentModal.value = false
     await loadData()
   } catch (error: unknown) {
     errorMessage.value = getErrorMessage(error)
@@ -223,7 +250,7 @@ onMounted(loadData)
           </div>
           <div v-if="isLoading" class="text-muted">Cargando catálogo…</div>
           <div v-else-if="activeProducts.length === 0" class="text-muted">
-            No hay productos con stock disponibles.
+            No hay productos activos en el catálogo.
           </div>
           <div v-else class="row g-3">
             <div v-for="producto in activeProducts" :key="producto.id" class="col-md-6 col-xxl-4">
@@ -248,9 +275,10 @@ onMounted(loadData)
                   <button
                     class="btn btn-sm btn-success mt-3"
                     type="button"
+                    :disabled="producto.stock <= 0"
                     @click="addToCart(producto)"
                   >
-                    Agregar
+                    {{ producto.stock > 0 ? 'Agregar' : 'Agotado' }}
                   </button>
                 </div>
               </article>
@@ -272,6 +300,7 @@ onMounted(loadData)
                   <th>Cliente</th>
                   <th>Estado</th>
                   <th class="text-end">Total</th>
+                  <th class="text-end">Detalle</th>
                 </tr>
               </thead>
               <tbody>
@@ -281,6 +310,11 @@ onMounted(loadData)
                   <td>{{ venta.cliente?.nombreCompleto || '—' }}</td>
                   <td>{{ venta.estado }}</td>
                   <td class="text-end">Bs. {{ formatCurrency(venta.total) }}</td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary" type="button" @click="ventaSeleccionada = venta">
+                      Ver detalle
+                    </button>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -289,7 +323,7 @@ onMounted(loadData)
       </section>
 
       <aside class="col-xl-4">
-        <form class="card border-0 shadow-sm p-4" @submit.prevent="completeSale">
+        <form class="card border-0 shadow-sm p-4" @submit.prevent="openPaymentModal">
           <h2 class="h5 fw-bold mb-3">Nueva venta</h2>
           <label for="customer-select" class="form-label">Cliente</label>
           <select
@@ -372,7 +406,12 @@ onMounted(loadData)
           <div v-for="item in carrito" :key="item.producto.id" class="d-flex justify-content-between gap-2 py-2 border-bottom">
             <div>
               <span class="d-block fw-semibold">{{ item.producto.nombre }}</span>
-              <small class="text-muted">Bs. {{ formatCurrency(item.producto.precioVenta) }} c/u</small>
+              <small class="text-muted d-block">
+                Disponible: {{ item.producto.stock }} · Bs. {{ formatCurrency(item.producto.precioVenta) }} c/u
+              </small>
+              <small class="fw-semibold">
+                Subtotal: Bs. {{ formatCurrency(Number(item.producto.precioVenta) * item.cantidad) }}
+              </small>
             </div>
             <div class="d-flex align-items-center gap-2">
               <button
@@ -405,10 +444,64 @@ onMounted(loadData)
             type="submit"
             :disabled="isSaving || carrito.length === 0 || !clienteId"
           >
-            {{ isSaving ? 'Procesando…' : 'Registrar venta' }}
+            {{ isSaving ? 'Procesando…' : 'Finalizar venta' }}
           </button>
         </form>
       </aside>
     </div>
+
+    <PaymentMethodModal
+      v-model="showPaymentModal"
+      :total="total"
+      :qr-image-url="businessQrUrl"
+      :is-submitting="isSaving"
+      @confirm="completeSale"
+    />
+
+    <div v-if="ventaSeleccionada" class="modal-backdrop-custom" role="presentation" @click.self="ventaSeleccionada = null">
+      <section class="modal-card card shadow-lg" role="dialog" aria-modal="true" :aria-label="`Detalle de venta ${ventaSeleccionada.correlativo}`">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div>
+            <h2 class="h5 mb-1">Venta {{ ventaSeleccionada.correlativo }}</h2>
+            <small>{{ ventaSeleccionada.cliente?.nombreCompleto || 'Cliente' }} · {{ new Date(ventaSeleccionada.fecha).toLocaleString() }}</small>
+          </div>
+          <button class="btn-close" type="button" aria-label="Cerrar detalle" @click="ventaSeleccionada = null" />
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table">
+              <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th class="text-end">Subtotal</th></tr></thead>
+              <tbody>
+                <tr v-for="(detalle, index) in ventaSeleccionada.detalles" :key="`${ventaSeleccionada.id}-${index}`">
+                  <td>{{ detalle.producto?.nombre || 'Producto' }}</td>
+                  <td>{{ detalle.cantidad }}</td>
+                  <td>Bs. {{ formatCurrency(detalle.precioUnitario) }}</td>
+                  <td class="text-end">Bs. {{ formatCurrency(detalle.subtotal) }}</td>
+                </tr>
+              </tbody>
+              <tfoot><tr><th colspan="3" class="text-end">Total</th><th class="text-end">Bs. {{ formatCurrency(ventaSeleccionada.total) }}</th></tr></tfoot>
+            </table>
+          </div>
+          <p class="small text-muted mb-0">Atendió: {{ ventaSeleccionada.usuario?.nombreCompleto || '—' }}</p>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.modal-backdrop-custom {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 50%);
+}
+.modal-card {
+  width: min(720px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+}
+</style>
