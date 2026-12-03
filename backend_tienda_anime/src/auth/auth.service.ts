@@ -8,6 +8,9 @@ import { JwtService } from '@nestjs/jwt';
 import { AuthLoginDto } from './dto/auth-login.dto';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
 import { Usuario } from '../usuarios/entities/usuario.entity';
+import { RegisterUsuarioDto } from '../usuarios/dto/register-usuario.dto';
+import { CreateUsuarioDto } from '../usuarios/dto/create-usuario.dto';
+import { AuthLoginResponseDto } from './dto/auth-login-response.dto';
 
 @Injectable()
 export class AuthService {
@@ -18,18 +21,49 @@ export class AuthService {
 
   async login(
     authLoginDto: AuthLoginDto,
-  ): Promise<
-    Pick<Usuario, 'id' | 'usuario' | 'nombreCompleto' | 'rol' | 'estado'> & {
-      accessToken: string;
-    }
-  > {
+  ): Promise<AuthLoginResponseDto> {
     const { usuario, clave } = authLoginDto;
     const usuarioOk = await this.usuarioService.validate(usuario, clave);
 
-    const payload = { sub: usuarioOk.id };
-    const accessToken = await this.getAccessToken(payload);
+    return this.createSession(usuarioOk);
+  }
 
-    return { ...usuarioOk, accessToken };
+  async register(
+    registerUsuarioDto: RegisterUsuarioDto,
+  ): Promise<AuthLoginResponseDto> {
+    const createUsuarioDto: CreateUsuarioDto = {
+      usuario: registerUsuarioDto.usuario,
+      clave: registerUsuarioDto.clave,
+      nombreCompleto: registerUsuarioDto.nombreCompleto,
+      rol: 'CLIENTE',
+      estado: true,
+      nitCi: registerUsuarioDto.nitCi,
+      telefono: registerUsuarioDto.telefono,
+      email: registerUsuarioDto.email,
+    };
+    const usuario = await this.usuarioService.create(
+      createUsuarioDto,
+      'CLIENTE',
+    );
+    return this.createSession(usuario);
+  }
+
+  private async createSession(
+    usuario: Pick<
+      Usuario,
+      'id' | 'usuario' | 'nombreCompleto' | 'rol' | 'estado'
+    >,
+  ): Promise<AuthLoginResponseDto> {
+    const accessToken = await this.getAccessToken({ sub: usuario.id });
+    return {
+      id: usuario.id,
+      usuario: usuario.usuario,
+      nombreCompleto: usuario.nombreCompleto,
+      rol: usuario.rol,
+      estado: usuario.estado,
+      accessToken,
+      access_token: accessToken,
+    };
   }
 
   async getAccessToken(payload: JwtPayload) {

@@ -11,6 +11,12 @@ import { VentasModule } from './ventas/ventas.module';
 import { DetalleVentasModule } from './detalle_ventas/detalle_ventas.module';
 import { AuthModule } from './auth/auth.module';
 import { ConsolidateClientesIntoUsuarios1760000000000 } from './migrations/1760000000000-ConsolidateClientesIntoUsuarios';
+import { AddInventoryPurchasesAndBrands1760000001000 } from './migrations/1760000001000-AddInventoryPurchasesAndBrands';
+import { AddMetodoPagoToVentas1760000002000 } from './migrations/1760000002000-AddMetodoPagoToVentas';
+import { AddProductPurchaseCostsAndSalesCostSnapshot1760000003000 } from './migrations/1760000003000-AddProductPurchaseCostsAndSalesCostSnapshot';
+import { MarcasModule } from './marcas/marcas.module';
+import { ProveedoresModule } from './proveedores/proveedores.module';
+import { ComprasModule } from './compras/compras.module';
 
 @Module({
   imports: [
@@ -39,7 +45,12 @@ import { ConsolidateClientesIntoUsuarios1760000000000 } from './migrations/17600
           password: configService.getOrThrow<string>('DB_PASSWORD'),
           database: configService.getOrThrow<string>('DB_DATABASE'),
           entities: [__dirname + '/**/*.entity{.ts,.js}'],
-          migrations: [ConsolidateClientesIntoUsuarios1760000000000],
+          migrations: [
+            ConsolidateClientesIntoUsuarios1760000000000,
+            AddInventoryPurchasesAndBrands1760000001000,
+            AddMetodoPagoToVentas1760000002000,
+            AddProductPurchaseCostsAndSalesCostSnapshot1760000003000,
+          ],
           migrationsRun: true,
           synchronize: true,
           autoLoadEntities: true,
@@ -52,6 +63,9 @@ import { ConsolidateClientesIntoUsuarios1760000000000 } from './migrations/17600
     VentasModule,
     DetalleVentasModule,
     AuthModule,
+    MarcasModule,
+    ProveedoresModule,
+    ComprasModule,
   ],
   controllers: [AppController],
   providers: [AppService],

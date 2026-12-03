@@ -17,6 +17,11 @@ export type VentaEstado =
   | 'COMPLETADA'
   | 'ANULADA';
 
+export enum MetodoPago {
+  EFECTIVO = 'EFECTIVO',
+  QR = 'QR',
+}
+
 @Entity('ventas')
 export class Venta {
   @PrimaryGeneratedColumn('increment')
@@ -39,6 +44,15 @@ export class Venta {
 
   @Column({ type: 'varchar', length: 20, default: 'PENDIENTE' })
   estado: VentaEstado;
+
+  @Column({
+    type: 'enum',
+    enum: MetodoPago,
+    enumName: 'ventas_metodo_pago_enum',
+    name: 'metodo_pago',
+    nullable: true,
+  })
+  metodoPago: MetodoPago | null;
 
   @ManyToOne(() => Usuario, (usuario) => usuario.ventasComoCliente, {
     onDelete: 'RESTRICT',

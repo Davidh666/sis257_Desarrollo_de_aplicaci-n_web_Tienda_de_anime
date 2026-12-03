@@ -7,10 +7,18 @@ import { RegisterUsuarioDto } from './dto/register-usuario.dto';
 
 describe('UsuariosController', () => {
   let controller: UsuariosController;
-  let usuariosService: { create: jest.Mock };
+  let usuariosService: Record<string, jest.Mock>;
 
   beforeEach(async () => {
-    usuariosService = { create: jest.fn().mockImplementation((usuario) => usuario) };
+    usuariosService = {
+      create: jest.fn().mockImplementation((usuario) => usuario),
+      findAll: jest.fn(),
+      findOne: jest.fn(),
+      update: jest.fn(),
+      remove: jest.fn(),
+      findClients: jest.fn(),
+      createClientProfile: jest.fn(),
+    };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UsuariosController],
       providers: [
@@ -72,5 +80,42 @@ describe('UsuariosController', () => {
         'VENDEDOR',
       ]);
     }
+  });
+
+  it('creates administrators with an enforced administrator role', () => {
+    const dto = {
+      usuario: 'admin',
+      clave: 'secret',
+      nombreCompleto: 'Admin',
+      rol: 'CLIENTE',
+    };
+
+    void controller.createAdministrator(dto as never);
+
+    expect(usuariosService.create).toHaveBeenCalledWith(
+      expect.objectContaining({ usuario: 'admin', rol: 'ADMINISTRADOR' }),
+      'ADMINISTRADOR',
+    );
+  });
+
+  it('delegates client profile management and user CRUD operations', () => {
+    const profileDto = {
+      nombreCompleto: 'Akira Tanaka',
+      nitCi: '1234567890',
+    };
+    const updateDto = { nombreCompleto: 'Akira Updated' };
+    void controller.findClients();
+    void controller.createClientProfile(profileDto);
+    void controller.findAll();
+    void controller.findOne('12');
+    void controller.update('12', updateDto);
+    void controller.remove('12');
+
+    expect(usuariosService.findClients).toHaveBeenCalledWith();
+    expect(usuariosService.createClientProfile).toHaveBeenCalledWith(profileDto);
+    expect(usuariosService.findAll).toHaveBeenCalledWith();
+    expect(usuariosService.findOne).toHaveBeenCalledWith(12);
+    expect(usuariosService.update).toHaveBeenCalledWith(12, updateDto);
+    expect(usuariosService.remove).toHaveBeenCalledWith(12);
   });
 });

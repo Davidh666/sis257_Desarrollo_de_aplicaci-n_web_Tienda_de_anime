@@ -1,5 +1,6 @@
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 import { Categoria } from "../../categorias/entities/categoria.entity";
+import { Marca } from "../../marcas/entities/marca.entity";
 
 
 
@@ -20,6 +21,15 @@ export class Producto {
   @Column({ name: 'precio_venta', type: 'decimal', precision: 10, scale: 2, nullable: false })
   precioVenta: number;
 
+  @Column({
+    name: 'precio_compra',
+    type: 'decimal',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+  })
+  precioCompra: number | null;
+
   @Column({ type: 'int', default: 0, nullable: false })
   stock: number;
 
@@ -28,6 +38,9 @@ export class Producto {
 
   @Column({ name: 'categoria_id', nullable: false })
   categoriaId: number;
+
+  @Column({ name: 'marca_id', type: 'int', nullable: true })
+  marcaId: number | null;
 
   @Column({ type: 'boolean', default: true })
   estado: boolean;
@@ -38,4 +51,11 @@ export class Producto {
   })
   @JoinColumn({ name: 'categoria_id' })
   categoria: Categoria;
+
+  @ManyToOne(() => Marca, (marca) => marca.productos, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({ name: 'marca_id' })
+  marca: Marca | null;
 }

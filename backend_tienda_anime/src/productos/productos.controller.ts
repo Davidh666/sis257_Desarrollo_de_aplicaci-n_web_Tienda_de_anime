@@ -1,15 +1,21 @@
-import { ClassSerializerInterceptor, Controller, Get, Post, Body, Patch, Param, Delete, UseInterceptors } from '@nestjs/common';
+import { ClassSerializerInterceptor, Controller, Get, Post, Body, Patch, Param, Delete, UseInterceptors, Query, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { ProductosService } from './productos.service';
 import { CreateProductoDto } from './dto/create-producto.dto';
 import { UpdateProductoDto } from './dto/update-producto.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
+import type { Usuario } from '../usuarios/entities/usuario.entity';
+import { Producto } from './entities/producto.entity';
 import {
   ApiBearerAuth,
   ApiOperation,
   ApiParam,
   ApiResponse,
   ApiTags,
+  ApiQuery,
 } from '@nestjs/swagger';
+
+type AuthenticatedRequest = Request & { user: Usuario };
 
 @ApiTags('Productos')
 @ApiBearerAuth('access-token')
@@ -30,9 +36,18 @@ export class ProductosController {
 
   @Get()
   @ApiOperation({ summary: 'Listar productos' })
+  @ApiQuery({ name: 'categoriaId', required: false, type: Number })
+  @ApiQuery({ name: 'marcaId', required: false, type: Number })
   @ApiResponse({ status: 200, description: 'Lista de productos.' })
-  findAll() {
-    return this.productosService.findAll();
+  async findAll(
+    @Req() request: AuthenticatedRequest,
+    @Query('categoriaId') categoriaId?: string,
+    @Query('marcaId') marcaId?: string,
+  ) {
+    const productos = await this.productosService.findAll(categoriaId, marcaId);
+    return productos.map((producto) =>
+      this.forCatalogRole(producto, request.user.rol),
+    );
   }
 
   @Get(':id')
@@ -40,8 +55,12 @@ export class ProductosController {
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: 200, description: 'Producto encontrado.' })
   @ApiResponse({ status: 404, description: 'Producto no encontrado.' })
-  findOne(@Param('id') id: string) {
-    return this.productosService.findOne(+id);
+  async findOne(
+    @Param('id') id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const producto = await this.productosService.findOne(+id);
+    return this.forCatalogRole(producto, request.user.rol);
   }
 
   @Patch(':id')
@@ -62,5 +81,16 @@ export class ProductosController {
   @ApiResponse({ status: 403, description: 'Rol sin permisos.' })
   remove(@Param('id') id: string) {
     return this.productosService.remove(+id);
+  }
+
+  private forCatalogRole(
+    producto: Producto,
+    rol: Usuario['rol'],
+  ): Producto | Omit<Producto, 'precioCompra'> {
+    if (rol === 'ADMINISTRADOR') return producto;
+
+    const { precioCompra, ...publicProduct } = producto;
+    void precioCompra;
+    return publicProduct;
   }
 }

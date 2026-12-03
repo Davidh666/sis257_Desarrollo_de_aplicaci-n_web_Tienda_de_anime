@@ -19,6 +19,15 @@ export class DetalleVenta {
   @Column({ type: 'decimal', precision: 10, scale: 2, nullable: false, name: 'precio_unitario' })
   precioUnitario: number;
 
+  @Column({
+    type: 'decimal',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+    name: 'costo_unitario',
+  })
+  costoUnitario: number | null;
+
   @Column({ type: 'decimal', precision: 10, scale: 2, nullable: false })
   subtotal: number;
 

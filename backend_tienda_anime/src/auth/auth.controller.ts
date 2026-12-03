@@ -4,6 +4,7 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthLoginDto } from './dto/auth-login.dto';
 import { AuthLoginResponseDto } from './dto/auth-login-response.dto';
 import { Public } from './decorators/auth-public.decorator';
+import { RegisterUsuarioDto } from '../usuarios/dto/register-usuario.dto';
 
 @ApiTags('auth')
 @Controller(['auth', 'usuarios'])
@@ -24,6 +25,21 @@ export class AuthController {
     @Body() authLoginDto: AuthLoginDto,
   ): Promise<AuthLoginResponseDto> {
     return this.authService.login(authLoginDto);
+  }
+
+  @Post('register')
+  @Public()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Registrar un cliente e iniciar sesión' })
+  @ApiResponse({
+    status: 201,
+    description: 'Cuenta creada y sesión autenticada.',
+    type: AuthLoginResponseDto,
+  })
+  async register(
+    @Body() registerUsuarioDto: RegisterUsuarioDto,
+  ): Promise<AuthLoginResponseDto> {
+    return this.authService.register(registerUsuarioDto);
   }
 }
 

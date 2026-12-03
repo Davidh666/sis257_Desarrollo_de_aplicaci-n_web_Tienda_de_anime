@@ -9,15 +9,20 @@ import {
   Delete,
   UseInterceptors,
   Req,
+  Query,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { VentasService } from './ventas.service';
 import { CreateVentaDto } from './dto/create-venta.dto';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
+import { GetReporteDiarioDto } from './dto/get-reporte-diario.dto';
 import { UpdateVentaDto } from './dto/update-venta.dto';
 import { UpdateVentaEstadoDto } from './dto/update-venta-estado.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import type { Usuario } from '../usuarios/entities/usuario.entity';
+import { Venta } from './entities/venta.entity';
+import { DetalleVenta } from '../detalle_ventas/entities/detalle_venta.entity';
+import { Producto } from '../productos/entities/producto.entity';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -43,11 +48,15 @@ export class VentasController {
   @ApiResponse({ status: 201, description: 'Venta y detalles registrados.' })
   @ApiResponse({ status: 400, description: 'Stock insuficiente o solicitud inválida.' })
   @ApiResponse({ status: 404, description: 'Cliente o producto no disponible.' })
-  create(
+  async create(
     @Body() createVentaDto: CreateVentaDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.ventasService.create(createVentaDto, request.user.id);
+    const venta = await this.ventasService.create(
+      createVentaDto,
+      request.user.id,
+    );
+    return this.forSalesRole(venta, request.user.rol);
   }
 
   @Get()
@@ -56,8 +65,25 @@ export class VentasController {
     summary: 'Listar ventas; los vendedores solo ven las propias',
   })
   @ApiResponse({ status: 200, description: 'Lista de ventas.' })
-  findAll(@Req() request: AuthenticatedRequest) {
-    return this.ventasService.findAll(request.user.id, request.user.rol);
+  async findAll(@Req() request: AuthenticatedRequest) {
+    const ventas = await this.ventasService.findAll(
+      request.user.id,
+      request.user.rol,
+    );
+    return request.user.rol === 'ADMINISTRADOR'
+      ? ventas
+      : ventas.map((venta) => this.withoutCosts(venta));
+  }
+
+  @Get('reporte-diario')
+  @Roles('ADMINISTRADOR')
+  @ApiOperation({
+    summary: 'Obtener resumen diario e historial detallado de ventas confirmadas',
+  })
+  @ApiResponse({ status: 200, description: 'Reporte diario de ventas.' })
+  @ApiResponse({ status: 400, description: 'El rango de fechas no es válido.' })
+  reporteDiario(@Query() query: GetReporteDiarioDto) {
+    return this.ventasService.reporteDiario(query);
   }
 
   @Post('pedidos')
@@ -71,11 +97,15 @@ export class VentasController {
   })
   @ApiResponse({ status: 400, description: 'Stock insuficiente.' })
   @ApiResponse({ status: 404, description: 'Producto no disponible.' })
-  createPedido(
+  async createPedido(
     @Body() createPedidoDto: CreatePedidoDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.ventasService.createPedido(createPedidoDto, request.user.id);
+    const venta = await this.ventasService.createPedido(
+      createPedidoDto,
+      request.user.id,
+    );
+    return this.withoutCosts(venta);
   }
 
   @Get(':id')
@@ -86,12 +116,16 @@ export class VentasController {
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: 200, description: 'Venta encontrada.' })
   @ApiResponse({ status: 404, description: 'Venta no encontrada.' })
-  findOne(@Param('id') id: string, @Req() request: AuthenticatedRequest) {
-    return this.ventasService.findOne(
+  async findOne(
+    @Param('id') id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const venta = await this.ventasService.findOne(
       Number(id),
       request.user.id,
       request.user.rol,
     );
+    return this.forSalesRole(venta, request.user.rol);
   }
 
   @Patch(':id')
@@ -118,11 +152,11 @@ export class VentasController {
   updateEstado(
     @Param('id') id: string,
     @Body() updateVentaEstadoDto: UpdateVentaEstadoDto,
+    @Req() request: AuthenticatedRequest,
   ) {
-    return this.ventasService.updateEstado(
-      Number(id),
-      updateVentaEstadoDto,
-    );
+    return this.ventasService
+      .updateEstado(Number(id), updateVentaEstadoDto)
+      .then((venta) => this.forSalesRole(venta, request.user.rol));
   }
 
   @Delete(':id')
@@ -133,5 +167,30 @@ export class VentasController {
   @ApiResponse({ status: 403, description: 'Rol sin permisos.' })
   remove(@Param('id') id: string) {
     return this.ventasService.remove(Number(id));
+  }
+
+  private forSalesRole(venta: Venta, rol: Usuario['rol']) {
+    return rol === 'ADMINISTRADOR' ? venta : this.withoutCosts(venta);
+  }
+
+  private withoutCosts(venta: Venta): Omit<Venta, 'detalles'> & {
+    detalles: Array<
+      Omit<DetalleVenta, 'costoUnitario' | 'producto'> & {
+        producto: Omit<Producto, 'precioCompra'>;
+      }
+    >;
+  } {
+    const { detalles, ...sale } = venta;
+    return {
+      ...sale,
+      detalles: detalles.map(
+        ({ costoUnitario, producto, ...detalle }) => {
+          void costoUnitario;
+          const { precioCompra, ...publicProduct } = producto;
+          void precioCompra;
+          return { ...detalle, producto: publicProduct };
+        },
+      ),
+    };
   }
 }
